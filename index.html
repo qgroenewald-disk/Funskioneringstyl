@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funksioneringstyl Analise</title>
+    <!-- Open Graph meta-etikette vir sosiale media deel (insluitend WhatsApp) -->
+    <meta property="og:title" content="Funksioneringstyl Analise">
+    <meta property="og:description" content="Ontdek jou unieke funksioneringstyl met hierdie interaktiewe vraelys.">
+    <meta property="og:image" content="https://i.imgur.com/rJ8Rqlp.png">
+    <meta property="og:url" content="https://..."> <!-- Vervang met jou werklike URL -->
+    <meta property="og:type" content="website">
+
+    <!-- Tailwind CSS CDN vir maklike stilering -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS vir die Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Versteek die resultate aanvanklik */
+        #results-section {
+            display: none;
+        }
+        /* Styl vir die aktiewe vraag se grens */
+        .active-question-border {
+            border: 2px solid #3B82F6; /* Tailwind blue-500 */
+            transition: border-color 0.3s ease-in-out;
+        }
+        .rank-select {
+            appearance: none; /* Versteek verstek pyl */
+            background-image: url('data:image/svg+xml;utf8,<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>');
+            background-repeat: no-repeat;
+            background-position: right 0.5rem center;
+            background-size: 1.5em;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen flex items-center justify-center py-12">
+    <div id="quiz-container" class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
+        <!-- Gebruik die beeld as header -->
+        <img src="https://i.imgur.com/WzCnW25.png" alt="Header beeld vir die funksioneringstyl analise" class="w-full h-auto rounded-lg mb-6" onerror="this.onerror=null;this.src='https://placehold.co/600x150/e5e7eb/4b5563?text=Beeld+Nie+Gevind+Nie';">
+        
+        <h1 class="text-3xl font-bold text-center mb-6 text-gray-800">Funksioneringstyl Analise</h1>
+        <p class="text-center text-gray-600 mb-8">Rangskik elke stelling van 1 (meeste van toepassing) tot 4 (minste van toepassing) om jou funksioneringstyl te ontdek.</p>
+
+        <!-- Gebruiker Naam Invoer -->
+        <div id="user-info-section" class="mb-8">
+            <label for="userName" class="block text-gray-700 font-medium mb-2">Jou Naam</label>
+            <input type="text" id="userName" name="userName" placeholder="Voer jou naam hier in" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-300">
+        </div>
+
+        <!-- Vraelys Afdeling (Versteek aanvanklik) -->
+        <div id="questions-section" class="hidden">
+            <!-- Vrae sal hier dinamies ingevoeg word deur JavaScript -->
+        </div>
+
+        <!-- Knoppie om resultate te kry (Versteek aanvanklik) -->
+        <button id="submitButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-md hidden">
+            Kry Resultate
+        </button>
+        
+        <!-- Aangepaste Fout/Boodskap Modal -->
+        <div id="message-box" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm text-center">
+                <p id="message-text" class="text-gray-800 mb-4"></p>
+                <button id="message-close-btn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">OK</button>
+            </div>
+        </div>
+        
+        <!-- Resultate Afdeling (aanvanklik versteek) -->
+        <div id="results-section" class="mt-8 p-6 bg-white rounded-lg shadow-inner">
+            <h2 class="text-2xl font-bold text-center mb-6 text-gray-800">Resultate vir <span id="results-user-name" class="text-blue-600"></span></h2>
+            <div id="chart-container" class="w-full h-80 mb-6">
+                <!-- Die staafgrafiek sal hier geteken word -->
+                <canvas id="results-chart"></canvas>
+            </div>
+            <div id="results-text" class="text-gray-700 space-y-4">
+                <!-- Die teksresultate sal hier ingevoeg word -->
+            </div>
+            <button id="resetButton" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-md mt-6">
+                Begin Oor
+            </button>
+        </div>
+    </div>
+
+    <!-- Chart.js CDN vir die grafiek -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // Data vir al 20 vrae en hul styl-toewysings
+        const quizData = [
+            { question: "Wanneer jy 'n nuwe projek begin, wat is jou eerste instink?", options: { a: "Spring dadelik in en begin met aksie", b: "Praat met mense om hulle menings te kry", c: "Maak 'n gedetailleerde plan voordat jy begin", d: "Ondersoek alle moontlike risiko's en uitkomste" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "In 'n spanvergadering verkies jy om:", options: { a: "Die leiding te neem en besluite te forseer", b: "Te verseker dat almal betrokke voel", c: "Vrae te vra om alles duidelik te verstaan", d: "Data en feite voor te lê om besluite te ondersteun" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy onder druk is, neig jy om:", options: { a: "Meer assertief en direkter te word", b: "Ondersteuning by ander te soek", c: "Stadiger en meer versigtig te werk", d: "Alles dubbel te kontroleer vir akkuraatheid" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou ideale werkomgewing is een waar jy:", options: { a: "Vinnige resultate kan behaal", b: "Met ander mense kan saamwerk", c: "In 'n rustige, stabiele atmosfeer kan werk", d: "Hoë standaarde van kwaliteit kan handhaaf" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy 'n besluit moet neem, baseer jy dit gewoonlik op:", options: { a: "Jou intuïsie en die behoefte aan vinnige aksie", b: "Wat die beste vir almal betrokke sal wees", c: "Bewese metodes wat voorheen gewerk het", d: "Deeglike navorsing en analise" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Mense beskryf jou gewoonlik as iemand wat:", options: { a: "Doelgerig en kompeterend is", b: "Vriendelik en uitnodigend is", c: "Betroubaar en geduldig is", d: "Presies en deurdag is" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "In konflik situasies verkies jy om:", options: { a: "Die situasie direk aan te spreek", b: "Te probeer om almal tevrede te stel", c: "Konflik te vermy totdat dit bedaar", d: "Feite te versamel voordat jy reageer" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou benadering tot verandering is gewoonlik:", options: { a: "Verwelkom dit as 'n geleentheid", b: "Bekommerd oor hoe dit ander sal affekteer", c: "Versigtig en verkies geleidelike aanpassings", d: "Skepties totdat die voordele bewys is" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy in 'n span werk, neem jy gewoonlik die rol aan van:", options: { a: "Die leier wat rigting gee", b: "Die een wat spanharmonie bevorder", c: "Die ondersteunende spanlid wat konsekwent bydra", d: "Die kwaliteitskontrole wat standaarde handhaaf" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou kommunikasiestyl is gewoonlik:", options: { a: "Direkt en tot die punt", b: "Warm en persoonlik", c: "Geduldig en bedagsaam", d: "Presies en gedetailleerd" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy 'n fout maak, is jou eerste reaksie om:", options: { a: "Vinnig 'n oplossing te vind en voort te gaan", b: "Te praat oor hoe jy voel daaroor", c: "Dit stil-stil reg te maak", d: "Die oorsaak deeglik te ontleed" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou motivering kom hoofsaaklik van:", options: { a: "Die bereiking van doelwitte en oorwinnings", b: "Erkenning en waardering van ander", c: "Sekuriteit en stabiliteit", d: "Die doen van werk reg die eerste keer" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "In 'n krisis situasie sal jy waarskynlik:", options: { a: "Vinnig aksie neem om die probleem op te los", b: "Mense bymekaar bring vir ondersteuning", c: "Kalm bly en wag vir duidelike instruksies", d: "Alle inligting versamel voordat jy optree" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy nuwe mense ontmoet, is jy gewoonlik:", options: { a: "Selfversekerd en neem beheer van die gesprek", b: "Vriendelik en belangstellend in hulle", c: "Beleefd maar afwagtend", d: "Professioneel en formeel" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou benadering tot tydbestuur is:", options: { a: "Fokus op prioriteite en druk deur", b: "Maak tyd vir mense en verhoudings", c: "Hou by gereelde roetines en skedules", d: "Beplan alles noukeurig van tevore" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy gekritiseer word, reageer jy gewoonlik deur:", options: { a: "Terug te veg of jou standpunt te verdedig", b: "Bekommerd te wees oor wat ander dink", c: "Dit stil te aanvaar maar innerlik ontsteld te wees", d: "Die kritiek objektief te ontleed" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou ideale manier om te leer is:", options: { a: "Deur praktiese ervaring en uitdaging", b: "Deur groepsdiskussies en samewerking", c: "Deur stap-vir-stap instruksies", d: "Deur self-studie en navorsing" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "In 'n vergadering sal jy waarskynlik:", options: { a: "Die agenda dryf en tot aksie aanspoor", b: "Verseker dat almal 'n kans kry om te praat", c: "Luister meer as wat jy praat", d: "Vrae vra om duidelikheid te kry" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Jou grootste vrees in die werkplek is waarskynlik:", options: { a: "Om beheer te verloor of misluk", b: "Om verwerp of geïsoleer te word", c: "Om oorhaastige veranderinge te moet hanteer", d: "Om foute te maak of kritiek te ontvang" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } },
+            { question: "Wanneer jy 'n taak voltooi het, voel jy die beste wanneer:", options: { a: "Jy die teiken oorskry het", b: "Almal tevrede is met die resultaat", c: "Dit betyd het tot stabiliteit en sekuriteit", d: "Dit aan hoë standaarde voldoen het" }, mapping: { a: 'D', b: 'M', c: 'B', d: 'S' } }
+        ];
+
+        const styleDescriptions = {
+            'D': {
+                name: 'Direkteur',
+                description: "Dit dui aan dat jy doelgerig, assertief en leierskapgeoriënteerd is. Jy fokus op die bereiking van resultate en is 'n direkte kommunikeerder. Jy word gemotiveer deur uitdagings en die bereiking van prestasies."
+            },
+            'M': {
+                name: 'Motiveerder',
+                description: "Dit dui aan dat jy kreatief, uitdruklik en 'n ideegenereerder is. Jy fokus op idees en mense en het 'n entoesiastiese kommunikasiestyl. Jy word gemotiveer deur erkenning en innovasie."
+            },
+            'B': {
+                name: 'Berader',
+                description: "Dit dui aan dat jy geduldig, betroubaar en ondersteunend is. Jy fokus op stabiliteit en ondersteuning en het 'n ondersteunende kommunikasiestyl. Jy word gemotiveer deur sekuriteit en harmonie."
+            },
+            'S': {
+                name: 'Spesialis',
+                description: "Dit dui aan dat jy analities, sistematies en kwaliteitsgeoriënteerd is. Jy fokus op kwaliteit en analise en het 'n gedetailleerde kommunikasiestyl. Jy word gemotiveer deur presiesheid en kundigheid."
+            }
+        };
+
+        const questionsSection = document.getElementById('questions-section');
+        const submitButton = document.getElementById('submitButton');
+        const resultsSection = document.getElementById('results-section');
+        const quizContainer = document.getElementById('quiz-container');
+        const resetButton = document.getElementById('resetButton');
+        const messageBox = document.getElementById('message-box');
+        const messageText = document.getElementById('message-text');
+        const messageCloseBtn = document.getElementById('message-close-btn');
+
+        // Funksie om 'n aangepaste boodskapkas te wys
+        function showMessage(message) {
+            messageText.textContent = message;
+            messageBox.classList.remove('hidden');
+        }
+
+        // Event listener vir die sluitknoppie van die boodskapkas
+        messageCloseBtn.addEventListener('click', function() {
+            messageBox.classList.add('hidden');
+        });
+        
+        // Genereer die vrae dinamies
+        function generateQuestions() {
+            let questionsHTML = '';
+            quizData.forEach((q, index) => {
+                const questionNumber = index + 1;
+                questionsHTML += `
+                    <div id="question-${questionNumber}" class="question-block p-6 mb-8 bg-gray-50 rounded-lg border border-gray-200">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">Vraag ${questionNumber}: ${q.question}</h2>
+                        <div class="space-y-4">
+                            ${Object.entries(q.options).map(([key, value]) => `
+                                <div class="flex items-center space-x-4">
+                                    <select class="rank-select w-20 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" data-question-id="${questionNumber}" data-option-key="${key}" data-style-key="${q.mapping[key]}">
+                                        <option value="">Rang</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                    </select>
+                                    <span class="text-gray-800 flex-1">${value}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="error-message text-red-600 text-sm mt-4 hidden">Fout: Alle stellings in Vraag ${questionNumber} moet unieke range hê.</div>
+                    </div>
+                `;
+            });
+            questionsSection.innerHTML = questionsHTML;
+
+            // Voeg 'n event listener by elke select-kieslys om te reageer op veranderinge
+            document.querySelectorAll('.rank-select').forEach(select => {
+                select.addEventListener('change', function() {
+                    const questionContainer = this.closest('.question-block');
+                    const selectedRanks = Array.from(questionContainer.querySelectorAll('.rank-select')).map(s => s.value).filter(v => v !== '');
+                    const errorDiv = questionContainer.querySelector('.error-message');
+                    
+                    // Kontroleer vir duplikate
+                    const hasDuplicates = selectedRanks.length !== new Set(selectedRanks).size;
+                    
+                    // Wys of versteek die foutboodskap
+                    if (hasDuplicates) {
+                        errorDiv.classList.remove('hidden');
+                    } else {
+                        errorDiv.classList.add('hidden');
+                    }
+                    
+                    // As die vraag volledig en korrek is, verlig die volgende een
+                    if (selectedRanks.length === 4 && !hasDuplicates) {
+                        const currentQuestionId = parseInt(questionContainer.id.split('-')[1]);
+                        highlightAndScrollToQuestion(currentQuestionId + 1);
+                    }
+                });
+            });
+        }
+        
+        // Funksie om na 'n spesifieke vraag te blaai en dit te verlig
+        function highlightAndScrollToQuestion(questionNumber) {
+            const allQuestions = document.querySelectorAll('.question-block');
+            const targetQuestion = document.getElementById(`question-${questionNumber}`);
+            
+            // Verwyder grens van alle vrae
+            allQuestions.forEach(q => q.classList.remove('active-question-border'));
+            
+            if (targetQuestion) {
+                // Voeg die grens by die teikenvraag
+                targetQuestion.classList.add('active-question-border');
+                // Blaai glad na die teikenvraag
+                targetQuestion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        
+        // Die hooflogika vir die indien van die vraelys
+        submitButton.addEventListener('click', function() {
+            const userName = document.getElementById('userName').value.trim();
+            if (userName === '') {
+                showMessage("Voer asseblief jou naam in voordat jy indien.");
+                document.getElementById('userName').focus();
+                return;
+            }
+
+            const allQuestionBlocks = document.querySelectorAll('.question-block');
+            const scores = { 'D': 0, 'M': 0, 'B': 0, 'S': 0 };
+            let allValid = true;
+
+            allQuestionBlocks.forEach(container => {
+                const selectElements = container.querySelectorAll('.rank-select');
+                const selectedRanks = new Set();
+                let hasEmpty = false;
+
+                selectElements.forEach(select => {
+                    const value = select.value;
+                    if (value === '') {
+                        hasEmpty = true;
+                    } else {
+                        selectedRanks.add(value);
+                    }
+                });
+
+                const errorDiv = container.querySelector('.error-message');
+                // Kontroleer vir leë velde of duplikate
+                if (hasEmpty || selectedRanks.size !== selectElements.length) {
+                    errorDiv.classList.remove('hidden');
+                    allValid = false;
+                } else {
+                    errorDiv.classList.add('hidden');
+                    
+                    // Bereken die telling vir hierdie kategorie
+                    selectElements.forEach(select => {
+                        const rank = parseInt(select.value);
+                        const styleKey = select.dataset.styleKey;
+                        // Puntetoekenning: 1 = 4 punte, 2 = 3 punte, 3 = 2 punte, 4 = 1 punt
+                        scores[styleKey] += (5 - rank); 
+                    });
+                }
+            });
+
+            if (allValid) {
+                displayResults(userName, scores);
+            } else {
+                // Blaai na die eerste vraag met 'n fout
+                const firstInvalidQuestion = document.querySelector('.error-message:not(.hidden)');
+                if (firstInvalidQuestion) {
+                    firstInvalidQuestion.closest('.question-block').scrollIntoView({ behavior: 'smooth' });
+                }
+                showMessage("Maak asseblief seker dat jy al die vrae beantwoord het en dat elke stelling 'n unieke rang het.");
+            }
+        });
+
+        // Funksie om die resultate te vertoon
+        function displayResults(userName, scores) {
+            // Versteek die vraelys en wys die resultate
+            questionsSection.classList.add('hidden');
+            submitButton.classList.add('hidden');
+            resultsSection.style.display = 'block';
+            
+            // Stel die gebruiker se naam in die resultaat afdeling
+            document.getElementById('results-user-name').textContent = userName;
+
+            // Skep die staafgrafiek
+            const ctx = document.getElementById('results-chart').getContext('2d');
+            const data = {
+                labels: ['Direkteur', 'Motiveerder', 'Berader', 'Spesialis'],
+                datasets: [{
+                    label: 'Funksioneringstyltelling',
+                    data: [scores['D'], scores['M'], scores['B'], scores['S']],
+                    backgroundColor: [
+                        'rgba(59, 130, 246, 0.6)', // blou (Direkteur)
+                        'rgba(239, 68, 68, 0.6)', // rooi (Motiveerder)
+                        'rgba(16, 185, 129, 0.6)', // groen (Berader)
+                        'rgba(234, 179, 8, 0.6)'  // geel (Spesialis)
+                    ],
+                    borderColor: [
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(239, 68, 68, 1)',
+                        'rgba(16, 185, 129, 1)',
+                        'rgba(234, 179, 8, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            const options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 80, // Maksimum telling is 20 vrae * 4 punte per vraag = 80
+                        ticks: {
+                            stepSize: 5
+                        }
+                    }
+                }
+            };
+
+            // Vernietig vorige grafiek indien dit bestaan
+            if (window.myChart instanceof Chart) {
+                window.myChart.destroy();
+            }
+
+            window.myChart = new Chart(ctx, {
+                type: 'bar',
+                data: data,
+                options: options
+            });
+            
+            // Bepaal die dominante styl(e)
+            const sortedScores = Object.entries(scores).sort(([, a], [, b]) => b - a);
+            const highestScore = sortedScores[0][1];
+            const dominantStyles = sortedScores.filter(([, score]) => score === highestScore).map(([styleKey]) => styleKey);
+
+            // Genereer die teksresultaat
+            let resultText = '';
+            if (dominantStyles.length === 1) {
+                const dominantStyleData = styleDescriptions[dominantStyles[0]];
+                resultText = `<p class="font-bold">Jou dominante funksioneringstyl is <span class="text-blue-600">${dominantStyleData.name}</span>.</p>`;
+                resultText += `<p>${dominantStyleData.description}</p>`;
+            } else {
+                const dominantNames = dominantStyles.map(key => styleDescriptions[key].name);
+                resultText = `<p class="font-bold">Jy het 'n gebalanseerde funksioneringstyl met die volgende dominante areas: <span class="text-blue-600">${dominantNames.join(', ')}</span>.</p>`;
+                resultText += `<p>Dit beteken dat jy energie en welstand uit verskeie aspekte van jou lewe put, wat jou 'n veelsydige en aanpasbare individu maak.</p>`;
+            }
+            document.getElementById('results-text').innerHTML = resultText;
+            
+            // Blaai na die resultaat afdeling
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        // Luister vir die 'Begin Oor' knoppie
+        resetButton.addEventListener('click', function() {
+            // Versteek die resultate afdeling en wys die vraelys
+            resultsSection.style.display = 'none';
+            questionsSection.classList.add('hidden'); // Versteek die vrae weer
+            submitButton.classList.add('hidden'); // Versteek die knoppie weer
+            
+            // Wis alle geselekteerde opsies en tellings
+            document.querySelectorAll('.rank-select').forEach(select => {
+                select.value = '';
+            });
+
+            // Verwyder alle foutboodskappe
+            const errorDivs = document.querySelectorAll('.error-message');
+            errorDivs.forEach(div => {
+                div.classList.add('hidden');
+            });
+
+            // Rol na die naam invoer veld en fokus dit
+            const userNameInput = document.getElementById('userName');
+            userNameInput.value = '';
+            userNameInput.scrollIntoView({ behavior: 'smooth' });
+            userNameInput.focus();
+        });
+
+        // Funksie om die vrae en indien-knoppie te vertoon en na die eerste vraag te blaai
+        function showQuiz() {
+            const userNameInput = document.getElementById('userName');
+            if (userNameInput.value.trim() !== '') {
+                questionsSection.classList.remove('hidden');
+                submitButton.classList.remove('hidden');
+                highlightAndScrollToQuestion(1);
+            }
+        }
+
+        // Inisialiseer: Genereer die vrae en fokus op die naam invoer veld
+        window.onload = function() {
+            generateQuestions();
+            const userNameInput = document.getElementById('userName');
+            
+            if (userNameInput) {
+                userNameInput.focus();
+                
+                // Event listener vir wanneer die veld nie meer in fokus is nie
+                userNameInput.addEventListener('blur', showQuiz);
+                
+                // Event listener vir die 'Enter' sleutel
+                userNameInput.addEventListener('keydown', function(event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault(); // Voorkom die verstekgedrag (bv. vorm indiening)
+                        showQuiz();
+                    }
+                });
+            }
+        };
+    </script>
+</body>
+</html>
